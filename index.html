@@ -137,7 +137,30 @@ function searchBing(){let q=$("bingQuery").value.trim()||$("searchInput").value.
 $("bingSearchBtn").onclick=searchBing;$("bingGoBtn").onclick=searchBing;$("bingQuery").addEventListener("keydown",e=>{if(e.key==="Enter")searchBing()});
 $("addVideoBtn").onclick=()=>panel("add");$("uploadBtn").onclick=()=>panel("upload");
 $("backBtn").onclick=showLibrary;
-$("addLinkConfirm").onclick=()=>{let url=$("videoUrl").value.trim(),title=$("videoName").value.trim();if(!url||!title){$("addMessage").textContent="Please enter both a video link and a title.";return;}try{new URL(url)}catch(e){$("addMessage").textContent="That link doesn't look valid.";return;}let y=ytId(url),bing=isBingVideo(url);let v={id:"user-"+Date.now(),title,channel:bing?"Bing Videos":"Added by you",category:$("videoCategory").value,kind:bing?"bing":(y?"youtube":"direct"),url,thumb:y?`https://img.youtube.com/vi/${y}/hqdefault.jpg`:"",userAdded:true,note:bing?"Bing viewer link. Embedded playback depends on Bing allowing this page to frame its player.":""};videos.unshift(v);$("videoUrl").value="";$("videoName").value="";$("addMessage").textContent="Video added to your library.";currentView="uploads";showLibrary();});
+$("addLinkConfirm").onclick = () => {
+  const url = $("videoUrl").value.trim();
+  const title = $("videoName").value.trim();
+  if (!url || !title) { $("addMessage").textContent = "Please enter both a video link and a title."; return; }
+  try { new URL(url); } catch (error) { $("addMessage").textContent = "That link does not look valid."; return; }
+  const youtubeId = ytId(url);
+  const bing = isBingVideo(url);
+  const video = {
+    id: "user-" + Date.now(), title,
+    channel: bing ? "Bing Videos" : "Added by you",
+    category: $("videoCategory").value,
+    kind: bing ? "bing" : (youtubeId ? "youtube" : "direct"),
+    url,
+    thumb: youtubeId ? "https://img.youtube.com/vi/" + youtubeId + "/hqdefault.jpg" : "",
+    userAdded: true,
+    note: bing ? "Bing viewer link. Embedded playback depends on Bing allowing this page to frame its player." : ""
+  };
+  videos.unshift(video);
+  $("videoUrl").value = "";
+  $("videoName").value = "";
+  $("addMessage").textContent = "Video added to your library.";
+  currentView = "uploads";
+  showLibrary();
+};
 $("uploadConfirm").onclick=()=>{let f=$("fileInput").files[0],title=$("fileTitle").value.trim()||f?.name;if(!f){$("uploadMessage").textContent="Choose a video file first.";return;}if(!f.type.startsWith("video/")){$("uploadMessage").textContent="Please choose a video file.";return;}let url=URL.createObjectURL(f);objectUrls.push(url);videos.unshift({id:"file-"+Date.now(),title,channel:"Local upload",category:"Other",kind:"file",url,userAdded:true,note:"This video is stored locally in this browser session."});$("uploadMessage").textContent="Video added. It is available while this page remains open.";currentView="uploads";showLibrary();};
 render();
 </script>
