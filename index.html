@@ -30,7 +30,7 @@ footer{padding:30px 0 10px;color:#777e8c;font-size:12px}
 <body>
 <header>
   <div class="brand"><div class="logo"></div><span>VideoHub</span></div>
-  <div class="search"><input id="searchInput" type="search" placeholder="Search videos..." aria-label="Search videos"><button id="searchBtn">Search</button></div>
+  <div class="search"><input id="searchInput" type="search" placeholder="Search your library..." aria-label="Search your library"><button id="searchBtn">Search</button><button id="bingSearchBtn">Bing videos ↗</button></div>
   <div class="header-actions"><button class="optional" id="addVideoBtn">＋ Add video</button><button id="uploadBtn">↑ Upload</button></div>
 </header>
 <div class="layout">
@@ -43,7 +43,7 @@ footer{padding:30px 0 10px;color:#777e8c;font-size:12px}
 </aside>
 <main>
   <section id="libraryView">
-    <div id="heading"><h1>Discover videos</h1><p class="sub">Your simple place to watch and keep track of videos.</p></div>
+    <div id="heading"><h1>Discover videos</h1><p class="sub">Find videos with Bing, then keep your favorites organized here.</p><div class="panel"><h2>Discover on Bing</h2><p class="sub">Search Bing Videos in a new tab. Add a Bing video viewer link to try it in VideoHub’s player.</p><div class="row"><input id="bingQuery" type="text" placeholder="Search Bing Videos, e.g. Farming Simulator 25"><button class="primary" id="bingGoBtn">Search Bing Videos ↗</button></div></div></div>
     <div class="chips" id="chips"></div>
     <div class="grid" id="videoGrid"></div>
     <footer>VideoHub is a personal video library. YouTube playback depends on the video owner's embed settings and the network you are using.</footer>
@@ -56,15 +56,15 @@ footer{padding:30px 0 10px;color:#777e8c;font-size:12px}
         <h2 class="player-title" id="playingTitle"></h2>
         <div class="player-meta" id="playingMeta"></div>
         <div class="player-actions"><button class="primary" id="saveBtn">＋ Watch later</button><button id="openSourceBtn">↗ Open source</button></div>
-        <p class="sub" id="playerNote"></p>
+        <p class="sub" id="playerNote"></p><p class="meta" id="playerFallback">If the embedded viewer does not load, use “Open source” to watch on Bing.</p>
       </div>
       <div><h2 style="font-size:17px;margin-top:0">More videos</h2><div class="side-list" id="moreVideos"></div></div>
     </div>
   </section>
   <section id="addPanel" class="panel" hidden>
     <h2>Add a video link</h2>
-    <p class="sub">Paste a YouTube link or a direct video URL. Some sites prevent embedding; use “Open source” if playback is unavailable.</p>
-    <div class="row"><input id="videoUrl" type="text" placeholder="YouTube URL or direct MP4/WebM URL"><input id="videoName" type="text" placeholder="Video title"><select id="videoCategory"><option>Other</option><option>Gaming</option><option>Farming</option><option>Technology</option><option>Documentaries</option><option>Entertainment</option></select><button class="primary" id="addLinkConfirm">Add video</button></div>
+    <p class="sub">Paste a Bing video viewer link, a YouTube link, or a direct video URL. Bing may prevent its viewer from being embedded; use “Open source” if the player stays blank.</p>
+    <div class="row"><input id="videoUrl" type="text" placeholder="Bing video link, YouTube link, or MP4/WebM URL"><input id="videoName" type="text" placeholder="Video title"><select id="videoCategory"><option>Other</option><option>Gaming</option><option>Farming</option><option>Technology</option><option>Documentaries</option><option>Entertainment</option></select><button class="primary" id="addLinkConfirm">Add video</button></div>
     <p class="meta" id="addMessage"></p>
   </section>
   <section id="uploadPanel" class="panel" hidden>
@@ -89,7 +89,7 @@ let historyList=JSON.parse(localStorage.getItem("vh_history")||"[]");
 const categories=["All","Farming","Gaming","Technology","Documentaries","Entertainment","Other"];
 function persist(){localStorage.setItem("vh_saved",JSON.stringify([...saved]));localStorage.setItem("vh_history",JSON.stringify(historyList));}
 function ytId(url){try{let u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1);if(u.hostname.includes("youtube.com"))return u.searchParams.get("v")||u.pathname.split("/").filter(Boolean).pop();}catch(e){}return null;}
-function thumb(v){return v.thumb||""}
+function isBingVideo(url){try{let u=new URL(url);return (u.hostname==="bing.com"||u.hostname.endsWith(".bing.com"))&&u.pathname.includes("/videos/")}catch(e){return false;}}\nfunction thumb(v){return v.thumb||""}
 function card(v){let el=document.createElement("article");el.className="video-card";el.innerHTML=`<div class="thumb">${thumb(v)?`<img loading="lazy" src="${thumb(v)}" alt="">`:`<div class="placeholder">▶</div>`}<span class="duration">${v.kind==="file"?"LOCAL":"VIDEO"}</span></div><div class="video-info"><div class="avatar">▶</div><div><p class="video-title"></p><div class="meta"></div></div></div>`;el.querySelector(".video-title").textContent=v.title;el.querySelector(".meta").textContent=(v.channel||"Your library")+" · "+v.category;el.onclick=()=>play(v.id);return el;}
 function render(){
  $("chips").innerHTML="";categories.forEach(c=>{let b=document.createElement("button");b.className="chip"+(activeCategory===c?" active":"");b.textContent=c;b.onclick=()=>{activeCategory=c;render()};$("chips").append(b)});
@@ -111,7 +111,7 @@ function play(id){
  $("playingTitle").textContent=v.title;$("playingMeta").textContent=(v.channel||"Your library")+" · "+v.category;$("playerNote").textContent=v.note||"";
  const frame=$("playerFrame");frame.innerHTML="";
  const idYt=v.kind==="youtube"?ytId(v.url):null;
- if(v.kind==="file"){let video=document.createElement("video");video.controls=true;video.autoplay=true;video.src=v.url;frame.append(video);}
+ if(v.kind==="bing"){let iframe=document.createElement("iframe");iframe.src=v.url;iframe.title=v.title;iframe.allow="autoplay; fullscreen; picture-in-picture";iframe.allowFullscreen=true;iframe.referrerPolicy="strict-origin-when-cross-origin";frame.append(iframe);$("playerFallback").textContent="Bing may block playback inside another website. If the player is blank or shows an error, choose Open source to watch in Bing.";}\n else if(v.kind==="file"){let video=document.createElement("video");video.controls=true;video.autoplay=true;video.src=v.url;frame.append(video);}
  else if(idYt){let iframe=document.createElement("iframe");iframe.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(idYt)+"?autoplay=1";iframe.title=v.title;iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";iframe.allowFullscreen=true;frame.append(iframe);}
  else {let video=document.createElement("video");video.controls=true;video.autoplay=true;video.src=v.url;frame.append(video);}
  $("saveBtn").textContent=saved.has(id)?"✓ Saved to Watch later":"＋ Watch later";
@@ -122,10 +122,10 @@ function play(id){
 function cardMini(v){let d=document.createElement("div");d.className="thumb";d.innerHTML=thumb(v)?`<img src="${thumb(v)}" alt="">`:'<div class="placeholder">▶</div>';let t=document.createElement("div");t.innerHTML='<p class="video-title"></p><div class="meta"></div>';t.querySelector("p").textContent=v.title;t.querySelector(".meta").textContent=v.category;let wrap=document.createElement("div");wrap.style.display="flex";wrap.style.gap="9px";wrap.append(d,t);return wrap;}
 function panel(which){$("addPanel").hidden=which!=="add";$("uploadPanel").hidden=which!=="upload";if(which==="add")$("videoUrl").focus();}
 document.querySelectorAll(".navbtn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".navbtn").forEach(x=>x.classList.toggle("active",x===b));currentView=b.dataset.view;showLibrary()});
-$("searchBtn").onclick=render;$("searchInput").addEventListener("input",render);
+$("searchBtn").onclick=render;$("searchInput").addEventListener("input",render);\nfunction searchBing(){let q=$("bingQuery").value.trim()||$("searchInput").value.trim();if(!q)return;$("bingQuery").value=q;window.open("https://www.bing.com/videos/search?q="+encodeURIComponent(q),"_blank","noopener");}\n$("bingSearchBtn").onclick=searchBing;$("bingGoBtn").onclick=searchBing;$("bingQuery").addEventListener("keydown",e=>{if(e.key==="Enter")searchBing()});
 $("addVideoBtn").onclick=()=>panel("add");$("uploadBtn").onclick=()=>panel("upload");
 $("backBtn").onclick=showLibrary;
-$("addLinkConfirm").onclick=()=>{let url=$("videoUrl").value.trim(),title=$("videoName").value.trim();if(!url||!title){$("addMessage").textContent="Please enter both a video link and a title.";return;}try{new URL(url)}catch(e){$("addMessage").textContent="That link doesn't look valid.";return;}let y=ytId(url);let v={id:"user-"+Date.now(),title,channel:"Added by you",category:$("videoCategory").value,kind:y?"youtube":"direct",url,thumb:y?`https://img.youtube.com/vi/${y}/hqdefault.jpg`:"",userAdded:true};videos.unshift(v);$("videoUrl").value="";$("videoName").value="";$("addMessage").textContent="Video added to your library.";currentView="uploads";showLibrary();});
+$("addLinkConfirm").onclick=()=>{let url=$("videoUrl").value.trim(),title=$("videoName").value.trim();if(!url||!title){$("addMessage").textContent="Please enter both a video link and a title.";return;}try{new URL(url)}catch(e){$("addMessage").textContent="That link doesn't look valid.";return;}let y=ytId(url),bing=isBingVideo(url);let v={id:"user-"+Date.now(),title,channel:bing?"Bing Videos":"Added by you",category:$("videoCategory").value,kind:bing?"bing":(y?"youtube":"direct"),url,thumb:y?`https://img.youtube.com/vi/${y}/hqdefault.jpg`:"",userAdded:true,note:bing?"Bing viewer link. Embedded playback depends on Bing allowing this page to frame its player.":""};videos.unshift(v);$("videoUrl").value="";$("videoName").value="";$("addMessage").textContent="Video added to your library.";currentView="uploads";showLibrary();});
 $("uploadConfirm").onclick=()=>{let f=$("fileInput").files[0],title=$("fileTitle").value.trim()||f?.name;if(!f){$("uploadMessage").textContent="Choose a video file first.";return;}if(!f.type.startsWith("video/")){$("uploadMessage").textContent="Please choose a video file.";return;}let url=URL.createObjectURL(f);objectUrls.push(url);videos.unshift({id:"file-"+Date.now(),title,channel:"Local upload",category:"Other",kind:"file",url,userAdded:true,note:"This video is stored locally in this browser session."});$("uploadMessage").textContent="Video added. It is available while this page remains open.";currentView="uploads";showLibrary();};
 render();
 </script>
