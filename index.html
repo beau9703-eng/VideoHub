@@ -89,7 +89,15 @@ let historyList=JSON.parse(localStorage.getItem("vh_history")||"[]");
 const categories=["All","Farming","Gaming","Technology","Documentaries","Entertainment","Other"];
 function persist(){localStorage.setItem("vh_saved",JSON.stringify([...saved]));localStorage.setItem("vh_history",JSON.stringify(historyList));}
 function ytId(url){try{let u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1);if(u.hostname.includes("youtube.com"))return u.searchParams.get("v")||u.pathname.split("/").filter(Boolean).pop();}catch(e){}return null;}
-function isBingVideo(url){try{let u=new URL(url);return (u.hostname==="bing.com"||u.hostname.endsWith(".bing.com"))&&u.pathname.includes("/videos/")}catch(e){return false;}}
+function isBingVideo(url) {
+  try {
+    const parsedUrl = new URL(url);
+    const isBingHost = parsedUrl.hostname === "bing.com" || parsedUrl.hostname.endsWith(".bing.com");
+    return isBingHost && parsedUrl.pathname.includes("/videos/");
+  } catch (error) {
+    return false;
+  }
+}
 function thumb(v){return v.thumb||""}
 function card(v){let el=document.createElement("article");el.className="video-card";el.innerHTML=`<div class="thumb">${thumb(v)?`<img loading="lazy" src="${thumb(v)}" alt="">`:`<div class="placeholder">▶</div>`}<span class="duration">${v.kind==="file"?"LOCAL":"VIDEO"}</span></div><div class="video-info"><div class="avatar">▶</div><div><p class="video-title"></p><div class="meta"></div></div></div>`;el.querySelector(".video-title").textContent=v.title;el.querySelector(".meta").textContent=(v.channel||"Your library")+" · "+v.category;el.onclick=()=>play(v.id);return el;}
 function render(){
